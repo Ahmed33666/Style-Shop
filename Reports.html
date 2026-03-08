@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Style Shop – Reports</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --grad: linear-gradient(135deg, #6C3FE8 0%, #A855F7 40%, #EC4899 80%, #F97316 100%);
+  --dark: #0f0f13; --sidebar: #13131a; --card: #1a1a24;
+  --border: rgba(255,255,255,0.07); --text: #f1f1f5; --muted: #808098;
+  --accent: #A855F7; --green: #4ade80; --red: #f87171; --sidebar-w: 240px;
+}
+html, body { height: 100%; font-family: 'Sora', sans-serif; background: var(--dark); color: var(--text); overflow-x: hidden; }
+.sidebar { position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; overflow-y: auto; }
+.sb-logo { display: flex; align-items: center; gap: 12px; padding: 24px 20px 20px; border-bottom: 1px solid var(--border); }
+.sb-logo .icon { width: 38px; height: 38px; background: var(--grad); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sb-logo .icon svg { width: 18px; height: 18px; }
+.sb-logo .name { font-size: 1rem; font-weight: 700; }
+.sb-logo .sub { font-size: 0.65rem; color: var(--muted); }
+.sb-close { margin-left: auto; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; display: none; }
+.sb-section { padding: 16px 12px 8px; }
+.sb-label { font-size: 0.65rem; font-weight: 600; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; }
+.sb-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--muted); font-size: 0.85rem; font-weight: 500; transition: all 0.2s; cursor: pointer; margin-bottom: 2px; }
+.sb-link:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.sb-link.active { background: rgba(168,85,247,0.15); color: var(--accent); }
+.sb-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.sb-badge { margin-left: auto; background: var(--red); color: #fff; font-size: 0.62rem; font-weight: 700; padding: 2px 7px; border-radius: 100px; }
+.sb-user { margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.sb-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--grad); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; flex-shrink: 0; }
+.sb-user-name { font-size: 0.82rem; font-weight: 600; }
+.sb-user-role { font-size: 0.68rem; color: var(--muted); }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+.overlay.show { display: block; }
+.main { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; }
+.topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 16px; padding: 16px 28px; background: rgba(15,15,19,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.menu-btn { background: none; border: none; color: var(--muted); cursor: pointer; display: none; }
+.menu-btn svg { width: 22px; height: 22px; }
+.topbar-title { font-size: 1.1rem; font-weight: 700; }
+.topbar-sub { font-size: 0.75rem; color: var(--muted); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.btn-primary { display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: var(--grad); border: none; border-radius: 10px; color: #fff; font-family: 'Sora', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+.btn-primary:hover { opacity: 0.9; }
+.content { padding: 28px; flex: 1; }
+
+/* Report Controls */
+.report-controls { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; }
+.ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+.ctrl-label { font-size: 0.7rem; color: var(--muted); font-weight: 500; }
+.ctrl-select, .ctrl-input { padding: 9px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Sora', sans-serif; font-size: 0.83rem; outline: none; transition: border-color 0.2s; cursor: pointer; }
+.ctrl-select:focus, .ctrl-input:focus { border-color: var(--accent); }
+
+/* KPI row */
+.kpi-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+.kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.kpi-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+.kpi-change { font-size: 0.72rem; font-weight: 600; padding: 3px 8px; border-radius: 100px; }
+.kpi-change.up { background: rgba(74,222,128,0.12); color: #4ade80; }
+.kpi-change.down { background: rgba(248,113,113,0.12); color: #f87171; }
+.kpi-val { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; }
+.kpi-label { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+
+/* Charts grid */
+.charts-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+.card-title { font-size: 0.92rem; font-weight: 700; margin-bottom: 4px; }
+.card-sub { font-size: 0.72rem; color: var(--muted); margin-bottom: 18px; }
+.chart-wrap { height: 220px; }
+
+/* Category perf */
+.cat-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.cat-row:last-child { border-bottom: none; }
+.cat-emoji { font-size: 1.1rem; width: 28px; text-align: center; }
+.cat-name { font-size: 0.83rem; font-weight: 600; min-width: 100px; }
+.cat-bar { flex: 1; height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.cat-fill { height: 100%; border-radius: 4px; background: var(--grad); }
+.cat-val { font-size: 0.78rem; font-weight: 700; min-width: 60px; text-align: right; color: var(--muted); }
+
+/* Profit/Loss */
+.pl-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+.pl-row:last-child { border-bottom: none; font-weight: 700; font-size: 0.9rem; }
+.pl-row .plus { color: var(--green); }
+.pl-row .minus { color: var(--red); }
+.pl-row .net { color: var(--accent); }
+
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+  .sidebar.open { transform: translateX(0); }
+  .sb-close { display: block; }
+  .main { margin-left: 0; }
+  .menu-btn { display: flex; }
+  .content { padding: 16px; }
+  .kpi-row { grid-template-columns: repeat(2,1fr); }
+  .charts-2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sb-logo">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
+    <div><div class="name">Style Shop</div><div class="sub">Management System</div></div>
+    <button class="sb-close" onclick="closeSidebar()">✕</button>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Main</div>
+    <a class="sb-link" href="Dashboard.html"><svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+    <a class="sb-link" href="Sales.html"><svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Sales</a>
+    <a class="sb-link" href="Inventory.html"><svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>Inventory<span class="sb-badge">3</span></a>
+    <a class="sb-link" href="Orders.html"><svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H5a2 2 0 00-2 2v0a2 2 0 002 2h14a2 2 0 002-2v0a2 2 0 00-2-2h-4"/><path d="M12 3v14"/><path d="M8 7l4-4 4 4"/></svg>Orders</a>
+    <a class="sb-link" href="Suppliers.html"><svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Suppliers</a>
+    <a class="sb-link active" href="Reports.html"><svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Reports</a>
+  </div>
+  <div class="sb-section"><div class="sb-label">Account</div><a class="sb-link" href="Login.html"><svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</a></div>
+  <div class="sb-user"><div class="sb-avatar">A</div><div><div class="sb-user-name">Admin User</div><div class="sb-user-role">admin@store.com</div></div></div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <button class="menu-btn" onclick="openSidebar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+    <div><div class="topbar-title">Reports & Analytics</div><div class="topbar-sub">Business performance overview</div></div>
+    <div class="topbar-right">
+      <button class="btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Controls -->
+    <div class="report-controls">
+      <div class="ctrl-group">
+        <div class="ctrl-label">Report Type</div>
+        <select class="ctrl-select" onchange="updateReports(this.value)">
+          <option>Overview</option>
+          <option>Sales Report</option>
+          <option>Inventory Report</option>
+          <option>Profit & Loss</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Date Range</div>
+        <select class="ctrl-select" id="rangeSelect" onchange="updateReports()">
+          <option>Last 6 Months</option>
+          <option>Last Month</option>
+          <option>This Week</option>
+          <option>Today</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Custom Date</div>
+        <input type="date" class="ctrl-input" id="dateFrom">
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon" style="background:rgba(168,85,247,0.12)">💰</div><span class="kpi-change up">↑ 18.2%</span></div>
+        <div class="kpi-val">$328,000</div>
+        <div class="kpi-label">Total Revenue – Last 6 months</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon" style="background:rgba(96,165,250,0.12)">🛒</div><span class="kpi-change up">↑ 12.5%</span></div>
+        <div class="kpi-val">1,681</div>
+        <div class="kpi-label">Total Orders – Last 6 months</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon" style="background:rgba(74,222,128,0.12)">📦</div><span class="kpi-change up">↑ 9.8%</span></div>
+        <div class="kpi-val">3,925</div>
+        <div class="kpi-label">Items Sold – Last 6 months</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon" style="background:rgba(251,146,60,0.12)">📊</div><span class="kpi-change up">↑ 6.3%</span></div>
+        <div class="kpi-val">$195</div>
+        <div class="kpi-label">Avg. Order Value</div>
+      </div>
+    </div>
+
+    <!-- Charts row 1 -->
+    <div class="charts-2">
+      <div class="chart-card">
+        <div class="card-title">Monthly Sales Trend</div>
+        <div class="card-sub">Revenue over the last 6 months</div>
+        <div class="chart-wrap"><canvas id="salesLine"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Category Performance</div>
+        <div class="card-sub">Sales distribution by category</div>
+        <div style="padding: 8px 0;">
+          <div class="cat-row"><span class="cat-emoji">👔</span><span class="cat-name">Men Shirts</span><div class="cat-bar"><div class="cat-fill" style="width:90%"></div></div><span class="cat-val">$140k</span></div>
+          <div class="cat-row"><span class="cat-emoji">👗</span><span class="cat-name">Kids Wear</span><div class="cat-bar"><div class="cat-fill" style="width:65%"></div></div><span class="cat-val">$96k</span></div>
+          <div class="cat-row"><span class="cat-emoji">🧥</span><span class="cat-name">Men Jackets</span><div class="cat-bar"><div class="cat-fill" style="width:55%"></div></div><span class="cat-val">$72k</span></div>
+          <div class="cat-row"><span class="cat-emoji">👜</span><span class="cat-name">Accessories</span><div class="cat-bar"><div class="cat-fill" style="width:30%"></div></div><span class="cat-val">$20k</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts row 2 -->
+    <div class="charts-2">
+      <div class="chart-card">
+        <div class="card-title">Profit & Loss</div>
+        <div class="card-sub">Financial summary – Last 6 months</div>
+        <div style="margin-top: 8px;">
+          <div class="pl-row"><span>Total Revenue</span><span class="plus">+ $328,000</span></div>
+          <div class="pl-row"><span>Cost of Goods (COGS)</span><span class="minus">– $196,800</span></div>
+          <div class="pl-row"><span>Gross Profit</span><span class="plus">+ $131,200</span></div>
+          <div class="pl-row"><span>Operating Expenses</span><span class="minus">– $28,000</span></div>
+          <div class="pl-row"><span>Supplier Debts Paid</span><span class="minus">– $11,500</span></div>
+          <div class="pl-row"><span style="font-weight:700;">Net Profit</span><span class="net">= $91,700</span></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Sales by Payment Method</div>
+        <div class="card-sub">How customers are paying</div>
+        <div class="chart-wrap"><canvas id="payDonut"></canvas></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+function openSidebar(){document.getElementById('sidebar').classList.add('open');document.getElementById('overlay').classList.add('show');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show');}
+
+// Line chart
+const salesCtx = document.getElementById('salesLine').getContext('2d');
+const g = salesCtx.createLinearGradient(0,0,0,220);
+g.addColorStop(0,'rgba(168,85,247,0.3)');
+g.addColorStop(1,'rgba(168,85,247,0)');
+new Chart(salesCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Jan','Feb','Mar','Apr','May','Jun'],
+    datasets: [
+      { label: 'Revenue', data: [42000,52000,48000,61000,55000,70000], backgroundColor: 'rgba(168,85,247,0.7)', borderRadius: 6, borderSkipped: false },
+      { label: 'Expenses', data: [28000,32000,30000,38000,34000,42000], backgroundColor: 'rgba(96,165,250,0.5)', borderRadius: 6, borderSkipped: false }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#808098', font: { family: 'Sora', size: 11 } } } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#808098', font: { family: 'Sora', size: 11 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#808098', font: { family: 'Sora', size: 11 }, callback: v => '$'+v/1000+'k' } }
+    }
+  }
+});
+
+// Pay donut
+const payCtx = document.getElementById('payDonut').getContext('2d');
+new Chart(payCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Cash','Credit Card','Instapay','Visa','Vodafone Cash'],
+    datasets: [{ data: [45,25,15,10,5], backgroundColor: ['#A855F7','#60a5fa','#4ade80','#fb923c','#f472b6'], borderWidth: 0, hoverOffset: 6 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '65%',
+    plugins: { legend: { position: 'right', labels: { color: '#808098', font: { family: 'Sora', size: 11 }, padding: 12, usePointStyle: true } } }
+  }
+});
+
+function updateReports(type) { /* Would fetch new data in real implementation */ }
+</script>
+</body>
+</html>
